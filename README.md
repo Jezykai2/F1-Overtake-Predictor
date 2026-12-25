@@ -1,4 +1,4 @@
-# 🏎️ F1 Overtake Predictor
+# F1 Overtake Predictor
 
 ![Python](https://img.shields.io/badge/Python-3.11+-blue.svg)
 ![PyTorch](https://img.shields.io/badge/PyTorch-From%20Scratch-ee4c2c.svg)
@@ -11,7 +11,7 @@ Wszystkie sieci neuronowe budowane są **od zera** (bez gotowych modeli z fine-t
 
 ---
 
-## 🎯 O co chodzi w projekcie?
+## O co chodzi w projekcie?
 
 W trakcie wyścigu sama strata czasowa między dwoma bolidami (`gap`) nie wystarcza, żeby ocenić, czy dojdzie do wyprzedzenia. Liczy się m.in. tempo odrabiania straty, zużycie i mieszanka opon, to czy kierowca z przodu sam nie utknął w „pociągu” za innym bolidem oraz charakterystyka samego toru.
 
@@ -25,7 +25,7 @@ Model rozwiązuje zadanie **klasyfikacji binarnej** dla każdej pary sąsiadują
 
 ---
 
-## 🧠 Testowane architektury (PyTorch od zera)
+## Testowane architektury (PyTorch od zera)
 
 W projekcie porównujemy 3 różne podejścia do sieci neuronowych oraz dodatkowy test redukcji wymiarowości (PCA):
 
@@ -38,7 +38,7 @@ W projekcie porównujemy 3 różne podejścia do sieci neuronowych oraz dodatkow
 
 ---
 
-## 📊 Dane i zasady rzetelności (Anti-Leakage)
+## Dane i zasady rzetelności (Anti-Leakage)
 
 Projekt łączy **dwa niezależne źródła danych** z sezonów **2023–2026**:
 1. **`FastF1`** – czasy okrążeń i sektorów, dokładne odstępy (`gap`), wiek i mieszanki opon, pogoda, status toru oraz sobotnie tempo z kwalifikacji (procentowa strata do Pole Position).
@@ -51,7 +51,7 @@ Projekt łączy **dwa niezależne źródła danych** z sezonów **2023–2026**:
 
 ---
 
-## 📁 Struktura repozytorium
+## Struktura repozytorium
 
 ```text
 f1-overtake-predictor/
