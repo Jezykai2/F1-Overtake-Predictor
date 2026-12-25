@@ -87,7 +87,7 @@ f1-overtake-predictor/
 ### 1. Przygotowanie środowiska
 
 ```bash
-git clone [https://github.com/](https://github.com/)<TWOJ-NICK>/f1-overtake-predictor.git
+git clone [https://github.com/](https://github.com/)Jezykai2/f1-overtake-predictor.git
 cd f1-overtake-predictor
 
 python -m venv .venv
