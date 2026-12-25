@@ -1,0 +1,61 @@
+project:
+  name: "f1-overtake-predictor"
+  seed: 42
+  multi_seeds: [42, 123, 777]   # 3 uruchomienia na model -> średnia ± SD do artykułu
+
+paths:
+  fastf1_cache: "data/fastf1_cache"
+  raw_laps_dir: "data/raw_laps"
+  metadata_dir: "data/metadata"
+  processed_dir: "data/processed"
+  results_dir: "results"
+
+data:
+  # Opcja C: osobno era 2023-2025 (ID) i era Active Aero 2026 (OOD)
+  seasons_id: [2023, 2024, 2025]
+  season_ood: 2026
+
+  # Zestaw pilotażowy do szybkiego testu Etapu 1 (3 różne typy torów + próbka 2026)
+  pilot_races:
+    - { season: 2025, gp: "Monaco" }       # tor uliczny, bardzo trudny do wyprzedzania
+    - { season: 2025, gp: "Silverstone" }  # tor zbalansowany, szybkie łuki
+    - { season: 2025, gp: "Monza" }        # tor bardzo szybki, łatwe wyprzedzanie
+    - { season: 2026, gp: "Monza" }        # ten sam tor po zmianie regulaminu 2026
+
+  # Reguły budowy próbek i okien czasowych (Anti-Leakage)
+  min_lap: 6                      # start od okr. 6 -> omijamy chaos startu + pełne okno T=5
+  window_size: 5                  # długość sekwencji dla F1BattleGRU
+  horizon_laps: 3                 # cel: wyprzedzenie w ciągu [t+1, t+3]
+  gap_thresholds_to_test: [1.5, 2.0, 3.0]
+  default_gap_threshold: 2.0      # wstępny próg, który zweryfikujemy w EDA
+
+  # Podział chronologiczny po całych weekendach GP (nigdy losowo po wierszach!)
+  splits:
+    train_ratio: 0.70             # 2023 -> połowa 2025
+    val_ratio: 0.15               # druga połowa 2025
+    test_id_ratio: 0.15           # końcówka 2025
+    ood_adapt_ratio: 0.50         # Opcja C krok 2: 1. połowa 2026 do douczenia, 2. do testu
+
+features:
+  rolling_form_races: 3           # okno 3 ostatnich GP z Jolpica-F1 (zamiast tabeli sezonu)
+  pca_variance_ratio: 0.95        # ablacja PCA tylko na ustandaryzowanych cechach ciągłych
+
+training:
+  batch_size: 256
+  max_epochs: 60
+  early_stopping_patience: 10
+  learning_rate: 0.001
+  weight_decay: 0.0001            # regularyzacja L2 w AdamW
+
+models:
+  mlp:
+    hidden_dims: [64, 32]
+  tabular_resnet:
+    hidden_dim: 128
+    num_blocks: 2
+    dropout: 0.25
+  battle_gru:
+    hidden_dim: 64
+    num_layers: 2
+    dropout: 0.25
+    bidirectional: false          # jednokierunkowy (przyczynowy, gotowy pod LIVE)
