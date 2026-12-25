@@ -21,6 +21,7 @@ data:
     - { season: 2025, gp: "Silverstone" }  # tor zbalansowany, szybkie łuki
     - { season: 2025, gp: "Monza" }        # tor bardzo szybki, łatwe wyprzedzanie
     - { season: 2026, gp: "Monza" }        # ten sam tor po zmianie regulaminu 2026
+    - { season: 2026, gp: "Las Vegas" }    # ekstremalny test: masa wyprzedzeń w erze 2026
 
   # Reguły budowy próbek i okien czasowych (Anti-Leakage)
   min_lap: 6                      # start od okr. 6 -> omijamy chaos startu + pełne okno T=5
