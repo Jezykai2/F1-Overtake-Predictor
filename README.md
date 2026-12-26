@@ -141,7 +141,7 @@ python src/features.py --mode pilot
 
 - [x] **Etap 0:** Struktura repozytorium, plan badawczy i dokumentacja startowa (`README.md`)
 - [x] **Etap 1:** Konfiguracja (`config.yaml`), pobieranie danych z `FastF1` i `Jolpica-F1`, testy balansu klas
-- [ ] **Etap 2:** Inżynieria cech, budowa okien 5-okrążeniowych, podział chronologiczny i testy *Anti-Leakage*
+- [x] **Etap 2:** Inżynieria cech, budowa okien 5-okrążeniowych, podział chronologiczny i testy *Anti-Leakage*
 - [ ] **Etap 3:** Implementacja i trening `F1MLP`, `F1TabularResNet` (+ PCA) oraz `F1BattleGRU`
 - [ ] **Etap 4:** Ewaluacja na 2025 (`Test_ID`) i 2026 (`Test_OOD`), analiza SHAP i publikacja modelu na Hugging Face
 - [ ] **Etap 5:** Artykuł naukowy (4–5 stron A4) i przygotowanie prezentacji
