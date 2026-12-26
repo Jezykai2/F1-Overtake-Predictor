@@ -1,0 +1,27 @@
+circuit_id,circuit_name,track_length_km,num_turns,is_street_circuit
+albert_park,Albert Park Circuit,5.278,14,1
+americas,Circuit of the Americas,5.513,20,0
+bahrain,Bahrain International Circuit,5.412,15,0
+baku,Baku City Circuit,6.003,20,1
+catalunya,Circuit de Barcelona-Catalunya,4.657,14,0
+hungaroring,Hungaroring,4.381,14,0
+imola,Autodromo Enzo e Dino Ferrari,4.909,19,0
+interlagos,Autodromo Jose Carlos Pace,4.309,15,0
+jeddah,Jeddah Corniche Circuit,6.174,27,1
+losail,Lusail International Circuit,5.419,16,0
+madring,Circuito de Madring,5.414,22,1
+marina_bay,Marina Bay Street Circuit,4.940,19,1
+miami,Miami International Autodrome,5.412,19,1
+monaco,Circuit de Monaco,3.337,19,1
+monza,Autodromo Nazionale Monza,5.793,11,0
+red_bull_ring,Red Bull Ring,4.318,10,0
+rodriguez,Autodromo Hermanos Rodriguez,4.304,17,0
+sepang,Sepang International Circuit,5.543,15,0
+shanghai,Shanghai International Circuit,5.451,16,0
+silverstone,Silverstone Circuit,5.891,18,0
+spa,Circuit de Spa-Francorchamps,7.004,19,0
+suzuka,Suzuka International Racing Course,5.807,18,0
+vegas,Las Vegas Strip Circuit,6.201,17,1
+villeneuve,Circuit Gilles Villeneuve,4.361,14,1
+yas_marina,Yas Marina Circuit,5.281,16,0
+zandvoort,Circuit Zandvoort,4.259,14,0
