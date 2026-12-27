@@ -7,7 +7,7 @@ from pathlib import Path
 ROOT_DIR = Path(__file__).resolve().parent.parent
 
 
-def build_model_card(repo_id: str) -> str:
+def build_model_card_en(repo_id: str) -> str:
     return f"""---
 license: mit
 library_name: pytorch
@@ -28,12 +28,18 @@ metrics:
   - brier_score
 ---
 
+**🇬🇧 English** | [🇵🇱 Polski](./README_PL.md)
+
 # F1 Overtake Predictor (PyTorch From Scratch)
+
+[![GitHub](https://img.shields.io/badge/GitHub-Source%20Code-181717?logo=github)](https://github.com/Jezykai2/f1-overtake-predictor)
+[![PyTorch](https://img.shields.io/badge/PyTorch-From%20Scratch-ee4c2c.svg)](https://pytorch.org/)
+[![License](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
 
 **Predicting clean on-track overtakes in Formula 1 within the next 3 laps (`[t+1, t+3]`)** for any close battle pair (`gap <= 2.0 s`, `lap >= 6`), built strictly causally (`bidirectional=False`, zero future leakage) for real-time / LIVE race telemetry readiness.
 
 - **Author:** Kamil Różański
-- **Source code & full training pipeline:** [GitHub — Jezykai2/f1-overtake-predictor](https://github.com/Jezykai2/f1-overtake-predictor)
+- **Source code & full training pipeline:** [github.com/Jezykai2/f1-overtake-predictor](https://github.com/Jezykai2/f1-overtake-predictor)
 - **Data coverage:** 2023–2026 F1 seasons (93/93 Grands Prix, 25,407 clean battle pairs after censoring pit stops, DNFs, SC/VSC and red flags)
 
 ---
@@ -64,13 +70,13 @@ Evaluated on strictly held-out chronological splits:
 - **Test ID (2025 R14–R24, DRS era):** 3,590 battle pairs (`13.8%` overtakes)
 - **Test OOD (2026 R12–R23, Active Aero & Boost era):** 3,052 battle pairs (`23.8%` overtakes)
 
-| Model (Adapted + Platt) | Test ID PR-AUC | Test ID ROC-AUC | Test ID Macro F1 | Test ID Brier | Test OOD PR-AUC | Test OOD ROC-AUC | Test OOD Macro F1 | Test OOD Brier / ECE |
+| Model (Adapted + Platt) | Test ID PR-AUC | Test ID ROC-AUC | Test ID Macro F1 | Test ID Brier / ECE | Test OOD PR-AUC | Test OOD ROC-AUC | Test OOD Macro F1 | Test OOD Brier / ECE |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`Hybrid GRU + MLP (50/50)`** | **`0.7223`** | **`0.9127`** | **`0.7929`** | **`0.0685`** | **`0.6940`** | `0.8589` | **`0.7552`** | **`0.1203`** / `0.0325` |
-| `F1BattleGRU` | `0.7177` | `0.9108` | `0.7884` | `0.0691` | `0.6713` | `0.8464` | `0.7355` | `0.1265` / `0.0454` |
-| `F1MLP` | `0.7027` | `0.9073` | `0.7820` | `0.0717` | `0.6865` | **`0.8591`** | `0.7548` | `0.1212` / `0.0326` |
-| `F1TabularResNet` | `0.6973` | `0.9057` | `0.7800` | `0.0729` | `0.6783` | `0.8543` | `0.7461` | `0.1230` / `0.0342` |
-| `F1TabularResNet + PCA` | `0.6944` | `0.9057` | `0.7625` | `0.0728` | `0.6719` | `0.8513` | `0.7493` | `0.1237` / **`0.0279`** |
+| **`Hybrid GRU + MLP (50/50)`** | **`0.7223`** | **`0.9127`** | **`0.7929`** | **`0.0685`** / `0.0381` | **`0.6940`** | `0.8589` | **`0.7552`** | **`0.1203`** / `0.0325` |
+| `F1BattleGRU` | `0.7177` | `0.9108` | `0.7884` | `0.0691` / **`0.0304`** | `0.6713` | `0.8464` | `0.7355` | `0.1265` / `0.0454` |
+| `F1MLP` | `0.7027` | `0.9073` | `0.7820` | `0.0717` / `0.0459` | `0.6865` | **`0.8591`** | `0.7548` | `0.1212` / `0.0326` |
+| `F1TabularResNet` | `0.6973` | `0.9057` | `0.7800` | `0.0729` / `0.0497` | `0.6783` | `0.8543` | `0.7461` | `0.1230` / `0.0342` |
+| `F1TabularResNet + PCA` | `0.6944` | `0.9057` | `0.7625` | `0.0728` / `0.0482` | `0.6719` | `0.8513` | `0.7493` | `0.1237` / **`0.0279`** |
 
 **Statistical significance (paired bootstrap, B=2,000):**
 - On **Test ID (2025)**, `Hybrid GRU + MLP` significantly outperforms `F1MLP` (`+0.0196` PR-AUC, `p = 0.001`).
@@ -130,6 +136,115 @@ print(
 """
 
 
+def build_model_card_pl(repo_id: str) -> str:
+    return f"""[🇬🇧 English](https://huggingface.co/{repo_id}) | **🇵🇱 Polski**
+
+# F1 Overtake Predictor (PyTorch od zera)
+
+[![GitHub](https://img.shields.io/badge/GitHub-Kod%20%C5%BAr%C3%B3d%C5%82owy-181717?logo=github)](https://github.com/Jezykai2/f1-overtake-predictor)
+[![PyTorch](https://img.shields.io/badge/PyTorch-Od%20zera-ee4c2c.svg)](https://pytorch.org/)
+[![License](https://img.shields.io/badge/Licencja-MIT-green.svg)](https://opensource.org/licenses/MIT)
+
+**Przewidywanie czystych wyprzedzeń na torze w Formule 1 w horyzoncie najbliższych 3 okrążeń (`[t+1, t+3]`)** dla każdej bliskiej pary walczących bolidów (`gap <= 2.0 s`, `lap >= 6`). Wszystkie sieci zbudowano ściśle przyczynowo (`bidirectional=False`, zero wycieku z przyszłości) pod gotowość do pracy na telemetrii na żywo (LIVE).
+
+- **Autor:** Kamil Różański
+- **Kod źródłowy i pełny pipeline treningowy:** [github.com/Jezykai2/f1-overtake-predictor](https://github.com/Jezykai2/f1-overtake-predictor)
+- **Zakres danych:** sezony F1 2023–2026 (93/93 wyścigi GP, 25 407 czystych par po ocenzurowaniu pit-stopów, awarii DNF, SC/VSC i czerwonych flag)
+
+---
+
+## Przegląd modeli i zawartość paczki
+
+Repozytorium zawiera **samowystarczalną paczkę inferencyjną** (~4 MB) ze wszystkimi **4 architekturami PyTorch** wytrenowanymi od zera (po 3 seedy: `42, 123, 777`), dostrojonymi wieloziarnowym Optuna HPO v2, zaadaptowanymi do ery przepisów 2026 (*Active Aero & Boost*) metodą `L2-SP` + *experience replay* oraz skalibrowanymi monotonicznym **Platt Scaling**:
+
+| Model (argument `model=`) | Wejście | Architektura | Parametry (1 seed) | Rola |
+| :--- | :--- | :--- | :---: | :--- |
+| **`hybrid`** *(rekomendowany)* | Sekwencja 5 okr. + 1 okr. | Skalibrowana fuzja 50/50 (`F1BattleGRU` + `F1MLP`, Soft Voting) | `58 386` | **Najlepszy model łącznie na 2025 i 2026** |
+| **`gru`** | Sekwencja `(5, 12)` + statyczne `(14)` | 1-warstwowy przyczynowy `GRU(96)` + `LayerNorm` + gałąź statyczna `(16)` + głowica `(16)` | `34 001` | Najlepszy pojedynczy model w erze DRS (2025) |
+| **`mlp`** | 1 okrążenie `(26)` | `Linear -> BN -> GELU -> Dropout(0.4)` (`[192, 96]`) | `24 385` | Najbardziej odporny pojedynczy model w 2026 OOD |
+| **`resnet`** | 1 okrążenie `(26)` | Projekcja `160` + 2 bloki rezydualne Pre-Norm (`Dropout=0.35`) | `108 481` | Głęboki model tabelaryczny |
+| **`resnet_pca`** | `20` cech (`15` PCA + `5` bin.) | Projekcja `160` + 3 bloki rezydualne (PCA zachowuje 96.72% wariancji) | `159 361` | Eksperyment ablacyjny PCA |
+
+### Co znajduje się w paczce?
+- `checkpoints/*_hpo_adapted_seed{{42,123,777}}.pt` — 12 zaadaptowanych i skalibrowanych checkpointów PyTorch (wagi, wymiary, progi decyzyjne, parametry Platta `a`/`b`).
+- `models/` oraz `inference.py` — niezależne definicje architektur PyTorch oraz silnik `F1OvertakePredictor`.
+- `preprocessors_full.pkl` i `feature_artifacts_full.json` — mediany, skalery `StandardScaler`, PCA (wszystko dopasowane wyłącznie na `train`) oraz dokładna kolejność cech.
+- `adapt_hybrid_config.json` i `config.yaml` — progi ensemble oraz konfiguracja.
+
+---
+
+## Wyniki ewaluacji (3-seedowe skalibrowane ensemble)
+
+Ocena na ściśle odizolowanych, chronologicznych zbiorach testowych:
+- **Test ID (2025 R14–R24, era DRS):** 3 590 par (`13.8%` wyprzedzeń)
+- **Test OOD (2026 R12–R23, era Active Aero & Boost):** 3 052 pary (`23.8%` wyprzedzeń)
+
+| Model (Adapted + Platt) | Test ID PR-AUC | Test ID ROC-AUC | Test ID Macro F1 | Test ID Brier / ECE | Test OOD PR-AUC | Test OOD ROC-AUC | Test OOD Macro F1 | Test OOD Brier / ECE |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`Hybryda GRU + MLP (50/50)`** | **`0.7223`** | **`0.9127`** | **`0.7929`** | **`0.0685`** / `0.0381` | **`0.6940`** | `0.8589` | **`0.7552`** | **`0.1203`** / `0.0325` |
+| `F1BattleGRU` | `0.7177` | `0.9108` | `0.7884` | `0.0691` / **`0.0304`** | `0.6713` | `0.8464` | `0.7355` | `0.1265` / `0.0454` |
+| `F1MLP` | `0.7027` | `0.9073` | `0.7820` | `0.0717` / `0.0459` | `0.6865` | **`0.8591`** | `0.7548` | `0.1212` / `0.0326` |
+| `F1TabularResNet` | `0.6973` | `0.9057` | `0.7800` | `0.0729` / `0.0497` | `0.6783` | `0.8543` | `0.7461` | `0.1230` / `0.0342` |
+| `F1TabularResNet + PCA` | `0.6944` | `0.9057` | `0.7625` | `0.0728` / `0.0482` | `0.6719` | `0.8513` | `0.7493` | `0.1237` / **`0.0279`** |
+
+**Istotność statystyczna (sparowany bootstrap, B=2 000):**
+- Na **Test ID (2025)** `Hybryda GRU + MLP` istotnie wygrywa z `F1MLP` (`+0.0196` PR-AUC, `p = 0.001`).
+- Na **Test OOD (2026)** `Hybryda GRU + MLP` istotnie wygrywa z `F1BattleGRU` (`+0.0240` PR-AUC vs zero-shot, `p < 0.0001`).
+- **Kalibracja Platta** zbija błąd kalibracji `ECE` 3–4-krotnie (z `0.08–0.17` do `0.028–0.045`) bez zapominania katastroficznego na 2025.
+
+---
+
+## Szybki start (samodzielna inferencja)
+
+```bash
+pip install torch numpy scikit-learn pyyaml huggingface_hub
+```
+
+```python
+import sys
+import numpy as np
+from huggingface_hub import snapshot_download
+
+bundle_dir = snapshot_download(repo_id="{repo_id}")
+sys.path.insert(0, bundle_dir)
+
+from inference import F1OvertakePredictor
+
+# Wczytanie rekomendowanej skalibrowanej Hybrydy GRU + MLP
+# (przekaż models_to_load=("gru", "mlp", "resnet", "resnet_pca"), aby załadować wszystkie 4 modele)
+predictor = F1OvertakePredictor.from_bundle_dir(bundle_dir)
+
+# Dokładną kolejność surowych cech zwracają atrybuty predyktora:
+# predictor.tab_features (26), predictor.seq_features (12), predictor.static_features (14)
+raw_tab = np.full((1, len(predictor.tab_features)), np.nan)       # wartości NaN są imputowane medianami z train
+raw_seq = np.full((1, 5, len(predictor.seq_features)), np.nan)
+raw_static = np.full((1, len(predictor.static_features)), np.nan)
+
+# Przykład: uzupełnienie kilku kluczowych sygnałów z walki
+raw_tab[0, predictor.tab_features.index("gap_to_front")] = 0.65
+raw_tab[0, predictor.tab_features.index("tyre_life_diff")] = 8.0
+raw_tab[0, predictor.tab_features.index("in_1s_window")] = 1.0
+raw_seq[0, :, predictor.seq_features.index("seq_gap_to_front")] = [1.45, 1.20, 1.02, 0.84, 0.65]
+raw_seq[0, :, predictor.seq_features.index("seq_tyre_life_diff")] = 8.0
+raw_seq[0, :, predictor.seq_features.index("seq_in_1s_window")] = [0, 0, 0, 1, 1]
+
+out = predictor.predict_from_raw(raw_tab, raw_seq=raw_seq, raw_static=raw_static, model="hybrid")
+print(
+    f"Szansa wyprzedzenia [t+1..t+3]: {{100 * out['prob'][0]:.1f}}% "
+    f"(GRU: {{100 * out['prob_gru'][0]:.1f}}%, MLP: {{100 * out['prob_mlp'][0]:.1f}}%)"
+)
+```
+
+---
+
+## Ograniczenia i uwagi domenowe
+
+- **Brak bezpośredniej telemetrii baterii / ERS:** publiczne dane czasowe nie zawierają poziomu naładowania baterii (`SoC`) ani flagi aktywacji trybu *Boost*, co zwiększa niepewność na torach o dużej zmienności w 2026 (np. Las Vegas, Monza).
+- **Zdarzenia cenzurowane:** predykcje dotyczą czystej walki na torze przy założeniu braku pit-stopu, awarii (DNF) oraz neutralizacji SC/VSC w oknie najbliższych 3 okrążeń.
+- **Przeznaczenie:** analityka motorsportowa, badania nad odpornością sieci sekwencyjnych i tabelarycznych na szok regulaminowy oraz edukacyjne dashboardy wyścigowe.
+"""
+
+
 def stage_bundle(bundle_dir: Path, repo_id: str) -> None:
     if bundle_dir.exists():
         shutil.rmtree(bundle_dir)
@@ -145,7 +260,7 @@ def stage_bundle(bundle_dir: Path, repo_id: str) -> None:
     for src_p in adapted_ckpts:
         shutil.copy2(src_p, ckpt_out / src_p.name)
 
-    # 2. Kod architektur src/models/*.py (z normalizacją ewentualnych importów 'from src.models.' -> 'from .')
+    # 2. Kod architektur src/models/*.py (normalizacja importów pod niezależną paczkę)
     for py_file in sorted((ROOT_DIR / "src" / "models").glob("*.py")):
         code = py_file.read_text(encoding="utf-8")
         code = code.replace("from src.models.", "from .")
@@ -164,8 +279,9 @@ def stage_bundle(bundle_dir: Path, repo_id: str) -> None:
             raise FileNotFoundError(f"Brak wymaganego pliku do paczki HF: {src_p}")
         shutil.copy2(src_p, dst_p)
 
-    # 4. Model Card (README.md na Hugging Face)
-    (bundle_dir / "README.md").write_text(build_model_card(repo_id), encoding="utf-8")
+    # 4. Dwujęzyczna Model Card: README.md (EN) + README_PL.md (PL)
+    (bundle_dir / "README.md").write_text(build_model_card_en(repo_id), encoding="utf-8")
+    (bundle_dir / "README_PL.md").write_text(build_model_card_pl(repo_id), encoding="utf-8")
 
     total_bytes = sum(p.stat().st_size for p in bundle_dir.rglob("*") if p.is_file())
     print(f"Złożono paczkę HF w: {bundle_dir} ({total_bytes / (1024 * 1024):.2f} MB)")
@@ -215,14 +331,14 @@ def push_bundle(bundle_dir: Path, repo_id: str, private: bool = False) -> None:
         folder_path=str(bundle_dir),
         repo_id=repo_id,
         repo_type="model",
-        commit_message="Upload F1 Overtake Predictor bundle (Hybrid GRU+MLP + all 4 calibrated PyTorch models)",
+        commit_message="Update bilingual Model Card (EN/PL) and GitHub cross-links",
     )
     print(f"\nGOTOWE! Model opublikowany pod adresem: https://huggingface.co/{repo_id}")
 
 
 def main():
     parser = argparse.ArgumentParser(description="Buduje, weryfikuje i wysyła paczkę F1 Overtake Predictor na Hugging Face Hub.")
-    parser.add_argument("--repo-id", required=True, help="Docelowe repo HF, np. TWOJ_NICK/f1-overtake-predictor")
+    parser.add_argument("--repo-id", required=True, help="Docelowe repo HF, np. Jezyk43/f1-overtake-predictor")
     parser.add_argument("--bundle-dir", default="results/hf_bundle", help="Lokalny katalog roboczy paczki")
     parser.add_argument("--push", action="store_true", help="Wysyła zweryfikowaną paczkę na Hugging Face Hub")
     parser.add_argument("--private", action="store_true", help="Utwórz prywatne repozytorium HF")
