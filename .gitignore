@@ -34,6 +34,7 @@ results/figures/*
 !results/figures/.gitkeep
 results/metrics/*
 !results/metrics/.gitkeep
+results/hf_bundle/*
 *.pt
 *.pth
 
