@@ -170,10 +170,13 @@ def train_single_run(
     sched_factor = float(t_cfg["lr_scheduler_factor"])
     sched_patience = int(t_cfg["lr_scheduler_patience"])
     grad_clip = float(t_cfg["grad_clip_norm"])
+    scheduler_type = str(t_cfg.get("scheduler_type", "plateau"))
+    pos_weight_power = float(t_cfg.get("pos_weight_power", 1.0))
 
-    loaders, dims, pos_weight = build_dataloaders(
+    loaders, dims, raw_pos_weight = build_dataloaders(
         cfg, dataset_type=dataset_type, mode=mode, batch_size=batch_size, seed=seed
     )
+    pos_weight = float(raw_pos_weight ** pos_weight_power)
     model = build_model(model_name, dims, cfg).to(device)
     n_params = count_parameters(model)
 
@@ -181,9 +184,14 @@ def train_single_run(
         pos_weight=torch.tensor([pos_weight], dtype=torch.float32, device=device)
     )
     optimizer = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=weight_decay)
-    scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(
-        optimizer, mode="max", factor=sched_factor, patience=sched_patience
-    )
+    if scheduler_type == "cosine":
+        scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
+            optimizer, T_max=max_epochs, eta_min=lr * 0.01
+        )
+    else:
+        scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(
+            optimizer, mode="max", factor=sched_factor, patience=sched_patience
+        )
 
     history = {
         "epoch": [],
@@ -244,7 +252,10 @@ def train_single_run(
         history["val_roc_auc"].append(round(val_metrics_05["roc_auc"], 5))
         history["val_f1_05"].append(round(val_metrics_05["f1"], 5))
 
-        scheduler.step(val_metrics_05["pr_auc"])
+        if scheduler_type == "cosine":
+            scheduler.step()
+        else:
+            scheduler.step(val_metrics_05["pr_auc"])
 
         if val_metrics_05["pr_auc"] > best_pr_auc + 1e-5:
             best_pr_auc = val_metrics_05["pr_auc"]
