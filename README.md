@@ -2,6 +2,8 @@
 
 # F1 Overtake Predictor
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-HF%20Space%20(ONNX)-E10600.svg)](https://huggingface.co/spaces/Jezyk43/f1-overtake-predictor)
+![Status](https://img.shields.io/badge/Status-Live%20Demo%20%26%20Models%20Published-brightgreen.svg)
 ![Python](https://img.shields.io/badge/Python-3.11+-blue.svg)
 ![PyTorch](https://img.shields.io/badge/PyTorch-From%20Scratch-ee4c2c.svg)
 ![Data](https://img.shields.io/badge/Data-FastF1%20%7C%20Jolpica--F1-red.svg)
@@ -14,6 +16,8 @@ Wszystkie sieci neuronowe budowane są **od zera** (bez gotowych modeli z fine-t
 
 > **Wytrenowane wagi i samowystarczalna paczka inferencyjna (wszystkie 4 architektury + Hybryda `GRU + MLP`) są opublikowane na Hugging Face:**
 > **[huggingface.co/Jezyk43/f1-overtake-predictor](https://huggingface.co/Jezyk43/f1-overtake-predictor)**
+> **Interaktywne demo w przeglądarce (ONNX WebAssembly, wszystkie 4 architektury + Hybryda):**
+> **[huggingface.co/spaces/Jezyk43/f1-overtake-predictor](https://huggingface.co/spaces/Jezyk43/f1-overtake-predictor)** *(lokalnie także w Gradio: `python app.py`)*
 
 ---
 
@@ -217,7 +221,8 @@ python -m src.export_hf --repo-id Jezyk43/f1-overtake-predictor
 - [x] **Etap 3:** Architektury w `src/models/`, wieloziarnowe HPO v2 (`Optuna TPE` na `val`) i trening multi-seed (`24/24` checkpointy)
 - [x] **Etap 4:** Ewaluacja *zero-shot* (`test_id` 2025 & `ood_eval` 2026), testy bootstrapowe, analiza XAI (Permutation Importance, ablacja historii `GRU`, SHAP) oraz adaptacja domenowa `2026` (`L2-SP`, Platt Scaling, Hybryda `GRU + MLP`)
 - [x] **Etap 5a:** Silnik inferencji (`src/inference.py`) i publikacja wag na Hugging Face ([`Jezyk43/f1-overtake-predictor`](https://huggingface.co/Jezyk43/f1-overtake-predictor))
-- [ ] **Etap 5b:** Interaktywne demo (Gradio / HF Space), finalny artykuł naukowy (4–5 stron A4) i prezentacja z obrony
+- [x] **Etap 5b:** Interaktywne demo — lokalny panel Gradio (`app.py`), eksport ONNX (`src/export_onnx.py`) i publiczny [Hugging Face Static Space](https://huggingface.co/spaces/Jezyk43/f1-overtake-predictor)
+- [ ] **Etap 5c:** Finalny artykuł naukowy (4–5 stron A4) i prezentacja z obrony
 
 ---
 
