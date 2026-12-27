@@ -176,5 +176,5 @@ python -m src.models.__init__
 ## Autor i informacje formalne
 
 - **Autor:** Kamil Różański
-- **Przedmiot:** Podstawy Głębokiego Uczenia (projekt zaliczeniowy, 2026/2027)
+- **Przedmiot:** Future of deep learning (projekt zaliczeniowy, 2026/2027)
 - **Wykorzystanie narzędzi AI:** narzędzia AI (Google Gemini) były używane pomocniczo przy planowaniu architektury projektu, redakcji dokumentacji oraz konsultacjach kodu. Wszystkie decyzje metodologiczne, implementacja, eksperymenty i wnioski zostały zweryfikowane samodzielnie (szczegółowy wykaz znajduje się w artykule naukowym).
