@@ -2,6 +2,7 @@ import json
 import sys
 from pathlib import Path
 
+import importlib
 import gradio as gr
 import matplotlib
 import numpy as np
@@ -35,7 +36,8 @@ def load_predictor():
     bundle_dir = snapshot_download(repo_id=HF_REPO_ID)
     if bundle_dir not in sys.path:
         sys.path.insert(0, bundle_dir)
-    from inference import F1OvertakePredictor
+    inference_mod = importlib.import_module("inference")
+    return inference_mod.F1OvertakePredictor.from_bundle_dir(bundle_dir, models_to_load=ALL_MODELS)
 
     return F1OvertakePredictor.from_bundle_dir(bundle_dir, models_to_load=ALL_MODELS)
 
@@ -102,7 +104,7 @@ def _format_verdict(probs: dict[str, float], extra_line: str = "") -> str:
     p_hyb = probs["hybrid"]
     thr_hyb = PREDICTOR.thresholds["hybrid"]
     verdict = "WYPRZEDZENIE (w ciągu 3 okrążeń)" if p_hyb >= thr_hyb else "OBRONA POZYCJI"
-    badge = "🟢" if p_hyb >= thr_hyb else "🔴"
+    badge = "[ATAK]" if p_hyb >= thr_hyb else "[OBRONA]"
 
     rows = []
     for key, disp, _ in MODEL_DISPLAY:
@@ -282,7 +284,7 @@ def evaluate_real_duel(sample_idx: int):
     hyb_pred = int(probs["hybrid"] >= PREDICTOR.thresholds["hybrid"])
     truth = int(s["target"])
     truth_txt = "WYPRZEDZENIE" if truth == 1 else "OBRONA"
-    hit_txt = "✅ TRAFIONA PREDYKCJA HYBRYDY" if hyb_pred == truth else "❌ POMYŁKA HYBRYDY"
+    hit_txt = "TRAFIONA PREDYKCJA HYBRYDY" if hyb_pred == truth else "POMYŁKA HYBRYDY"
 
     extra = (
         f"#### Prawda z toru (2026 OOD): **`{truth_txt}`** — **{hit_txt}**\n"
@@ -304,7 +306,7 @@ def evaluate_real_duel(sample_idx: int):
 # ------------------------------------------------------------------
 with gr.Blocks(title="F1 Overtake Predictor — Interactive Demo") as demo:
     gr.Markdown(
-        "# 🏎️ F1 Overtake Predictor — Interaktywne Demo (PyTorch)\n"
+        "#F1 Overtake Predictor — Interaktywne Demo (PyTorch)\n"
         "Przewidywanie czystych wyprzedzeń na torze w oknie najbliższych **3 okrążeń (`[t+1, t+3]`)** "
         "za pomocą skalibrowanej **Hybrydy `GRU + MLP` (50/50)** oraz wszystkich 4 architektur wytrenowanych od zera. "
         f"Wagi: [`{HF_REPO_ID}`](https://huggingface.co/{HF_REPO_ID})."
@@ -312,15 +314,15 @@ with gr.Blocks(title="F1 Overtake Predictor — Interactive Demo") as demo:
 
     with gr.Tabs():
         # --- ZAKŁADKA 1 ---
-        with gr.Tab("🎛️ Symulator LIVE (Własny pojedynek)"):
+        with gr.Tab("Symulator LIVE (Własny pojedynek)"):
             gr.Markdown(
                 "Ustaw 5-okrążeniową historię zbliżania się bolidów oraz kontekst wyścigu — zobacz, jak **5-okrążeniowe `GRU`** "
                 "reaguje na dynamikę ataku w porównaniu z **1-okrążeniowymi `MLP` i `ResNet`**."
             )
             with gr.Row():
-                btn_p1 = gr.Button("🚀 Preset: Atak na świeżych oponach (Monza)")
-                btn_p2 = gr.Button("🧱 Preset: Pociąg w Monako (Obrona)")
-                btn_p3 = gr.Button("⚡ Preset: Mocny bolid na Madring 2026")
+                btn_p1 = gr.Button("Preset: Atak na świeżych oponach (Monza)")
+                btn_p2 = gr.Button("Preset: Pociąg w Monako (Obrona)")
+                btn_p3 = gr.Button("Preset: Mocny bolid na Madring 2026")
 
             with gr.Row():
                 with gr.Column(scale=1):
@@ -367,7 +369,7 @@ with gr.Blocks(title="F1 Overtake Predictor — Interactive Demo") as demo:
             demo.load(run_live_simulator, inputs=sim_inputs, outputs=[out_md, out_plot])
 
         # --- ZAKŁADKA 2 ---
-        with gr.Tab("🏁 Prawdziwe pojedynki 2026 (Test OOD)"):
+        with gr.Tab("Prawdziwe pojedynki 2026 (Test OOD)"):
             gr.Markdown(
                 "Autentyczne walki z nietkniętego zbioru testowego **2026 OOD (`R12–R23`, era Active Aero & Boost)** — "
                 "sprawdź przewidywania wszystkich modeli na tle prawdziwego wyniku z toru."
