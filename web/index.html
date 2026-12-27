@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>F1 Overtake Predictor — Interactive Demo (ONNX)</title>
+  <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
+  <style>
+    :root {
+      --bg: #0e1117;
+      --surface: #161b22;
+      --surface-2: #1d232d;
+      --border: #2c3442;
+      --text: #e6edf3;
+      --muted: #9aa4b2;
+      --red: #e10600;
+      --red-soft: rgba(225, 6, 0, 0.16);
+      --green: #2ea043;
+      --green-soft: rgba(46, 160, 67, 0.16);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      line-height: 1.45;
+    }
+    .container { max-width: 1280px; margin: 0 auto; }
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+    }
+    h1 { margin: 0 0 6px 0; font-size: 1.55rem; letter-spacing: -0.01em; }
+    .subtitle { margin: 0; color: var(--muted); font-size: 0.92rem; }
+    .subtitle a { color: #ff6b66; text-decoration: none; }
+    .subtitle a:hover { text-decoration: underline; }
+    .status-pill {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      padding: 5px 10px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .status-pill.ready { color: #56d364; border-color: rgba(46, 160, 67, 0.45); }
+    .status-pill.error { color: #ff7b72; border-color: rgba(225, 6, 0, 0.55); }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+    .tab-btn {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 9px 16px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text); border-color: #4b5568; }
+    .tab-btn.active {
+      background: var(--red);
+      color: #ffffff;
+      border-color: var(--red);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .presets {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .preset-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 0.86rem;
+      font-weight: 600;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .preset-btn:hover { border-color: var(--red); background: #232a36; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1.08fr;
+      gap: 18px;
+      align-items: start;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .section-label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin: 14px 0 8px 0;
+    }
+    .section-label:first-child { margin-top: 0; }
+
+    select {
+      width: 100%;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 9px 10px;
+      font-size: 0.9rem;
+    }
+    .gap-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+    .ctrl-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 8px;
+    }
+    .ctrl-row-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 12px;
+      margin-top: 8px;
+      align-items: end;
+    }
+    .ctrl {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px 10px;
+    }
+    .ctrl-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+    .ctrl label { font-size: 0.78rem; color: var(--muted); }
+    .ctrl .val { font-family: var(--mono); font-size: 0.82rem; font-weight: 700; color: var(--text); }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--red);
+      cursor: pointer;
+      margin: 2px 0 0 0;
+    }
+    .check-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 100%;
+      padding: 10px 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font-size: 0.84rem;
+      cursor: pointer;
+    }
+    .check-wrap input { accent-color: var(--red); width: 16px; height: 16px; cursor: pointer; }
+
+    .verdict-box {
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .verdict-box.attack { background: var(--green-soft); border-color: rgba(46, 160, 67, 0.5); }
+    .verdict-box.defense { background: var(--red-soft); border-color: rgba(225, 6, 0, 0.5); }
+    .verdict-title { font-size: 1.08rem; font-weight: 700; margin: 0 0 4px 0; }
+    .verdict-meta { font-size: 0.83rem; color: var(--muted); margin: 0; font-family: var(--mono); }
+    .truth-banner {
+      margin-top: 8px;
+      padding: 7px 10px;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.28);
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
+    .truth-hit { color: #56d364; }
+    .truth-miss { color: #ff7b72; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+      margin-bottom: 14px;
+    }
+    th, td {
+      padding: 7px 9px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    th { color: var(--muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; }
+    td.num, th.num { text-align: right; font-family: var(--mono); }
+    tr.row-hybrid { background: rgba(225, 6, 0, 0.08); font-weight: 700; }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 12px;
+    }
+    .chart-box {
+      background: #11161f;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .chart-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin: 0 0 6px 0;
+    }
+    svg.chart-svg { width: 100%; height: auto; display: block; }
+
+    .ood-selectors {
+      display: grid;
+      grid-template-columns: 1fr 1.6fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 980px) {
+      .grid-2, .charts-grid, .presets, .ood-selectors { grid-template-columns: 1fr; }
+      .gap-row { grid-template-columns: repeat(2, 1fr); }
+      .ctrl-row, .ctrl-row-3 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>F1 Overtake Predictor — Interactive Demo (ONNX / PyTorch)</h1>
+        <p class="subtitle">
+          Przewidywanie czystych wyprzedzeń na torze w oknie <strong>[t+1, t+3]</strong> — skalibrowana Hybryda <strong>GRU + MLP (50/50)</strong> i wszystkie 4 architektury wytrenowane od zera.
+          Wagi: <a href="https://huggingface.co/Jezyk43/f1-overtake-predictor" target="_blank">Jezyk43/f1-overtake-predictor</a> |
+          Kod: <a href="https://github.com/Jezykai2/f1-overtake-predictor" target="_blank">GitHub</a>
+        </p>
+      </div>
+      <div id="status-pill" class="status-pill">Ładowanie modelu ONNX (3.9 MB)...</div>
+    </header>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="live">Symulator LIVE (Własny pojedynek)</button>
+      <button class="tab-btn" data-tab="ood">Prawdziwe pojedynki 2026 (Test OOD)</button>
+    </div>
+
+    <!-- ZAKŁADKA 1: SYMULATOR LIVE -->
+    <div id="tab-live" class="tab-panel active">
+      <div class="presets">
+        <button class="preset-btn" id="btn-p1">Preset: Atak na świeżych oponach (Monza)</button>
+        <button class="preset-btn" id="btn-p2">Preset: Pociąg w Monako (Obrona)</button>
+        <button class="preset-btn" id="btn-p3">Preset: Mocny bolid na Madring 2026</button>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="section-label">Tor FIA (26 obiektów, w tym kalendarz 2026)</div>
+          <select id="in-circuit"></select>
+
+          <div class="section-label">Historia straty gap_to_front [s] (sekwencja 5 okrążeń dla GRU)</div>
+          <div class="gap-row">
+            <div class="ctrl"><div class="ctrl-head"><label>t-4</label><span class="val" id="v-g4">1.80</span></div><input id="in-g4" type="range" min="0.1" max="3.5" step="0.05" value="1.80"></div>
+            <div class="ctrl"><div class="ctrl-head"><label>t-3</label><span class="val" id="v-g3">1.50</span></div><input id="in-g3" type="range" min="0.1" max="3.5" step="0.05" value="1.50"></div>
+            <div class="ctrl"><div class="ctrl-head"><label>t-2</label><span class="val" id="v-g2">1.20</span></div><input id="in-g2" type="range" min="0.1" max="3.5" step="0.05" value="1.20"></div>
+            <div class="ctrl"><div class="ctrl-head"><label>t-1</label><span class="val" id="v-g1">0.90</span></div><input id="in-g1" type="range" min="0.1" max="3.5" step="0.05" value="0.90"></div>
+            <div class="ctrl"><div class="ctrl-head"><label>t (teraz)</label><span class="val" id="v-g0">0.60</span></div><input id="in-g0" type="range" min="0.1" max="2.0" step="0.05" value="0.60"></div>
+          </div>
+
+          <div class="section-label">Opony, forma i kontekst taktyczny (+ = przewaga atakującego)</div>
+          <div class="ctrl-row">
+            <div class="ctrl"><div class="ctrl-head"><label>Δ wieku opon (okr.)</label><span class="val" id="v-tyre">+8</span></div><input id="in-tyre" type="range" min="-20" max="25" step="1" value="8"></div>
+            <div class="ctrl"><div class="ctrl-head"><label>Δ miękkości mieszanki</label><span class="val" id="v-comp">+1</span></div><input id="in-comp" type="range" min="-2" max="2" step="1" value="1"></div>
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl"><div class="ctrl-head"><label>Δ formy konstruktora (pkt / 3 GP)</label><span class="val" id="v-cform">+12</span></div><input id="in-cform" type="range" min="-45" max="45" step="1" value="12"></div>
+            <div class="ctrl"><div class="ctrl-head"><label>Δ formy kierowcy (pkt / 3 GP)</label><span class="val" id="v-dform">+4</span></div><input id="in-dform" type="range" min="-30" max="30" step="1" value="4"></div>
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl"><div class="ctrl-head"><label>Δ tempa kwalifikacji (% do pole)</label><span class="val" id="v-quali">+0.25</span></div><input id="in-quali" type="range" min="-1.5" max="1.5" step="0.05" value="0.25"></div>
+            <div class="ctrl"><div class="ctrl-head"><label>Odstęp przed broniącym (s)</label><span class="val" id="v-gahead">3.2</span></div><input id="in-gahead" type="range" min="0.3" max="8.0" step="0.1" value="3.2"></div>
+          </div>
+          <div class="ctrl-row-3">
+            <div class="ctrl"><div class="ctrl-head"><label>Pozycja atakującego</label><span class="val" id="v-pos">P6</span></div><input id="in-pos" type="range" min="2" max="20" step="1" value="6"></div>
+            <div class="ctrl"><div class="ctrl-head"><label>Pozostały dystans</label><span class="val" id="v-laps">45%</span></div><input id="in-laps" type="range" min="5" max="90" step="5" value="45"></div>
+            <label class="check-wrap"><input id="in-rain" type="checkbox"> Deszcz / mokry tor</label>
+          </div>
+        </div>
+
+        <div class="card">
+          <div id="live-verdict"></div>
+          <div id="live-table"></div>
+          <div class="charts-grid">
+            <div class="chart-box">
+              <p class="chart-title">Dynamika zbliżania (wejście dla GRU)</p>
+              <svg id="live-svg-gap" class="chart-svg" viewBox="0 0 360 225"></svg>
+            </div>
+            <div class="chart-box">
+              <p class="chart-title">Porównanie modeli (kreska = próg)</p>
+              <svg id="live-svg-bars" class="chart-svg" viewBox="0 0 410 225"></svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ZAKŁADKA 2: PRAWDZIWE POJEDYNKI 2026 OOD -->
+    <div id="tab-ood" class="tab-panel">
+      <div class="card">
+        <div class="ood-selectors">
+          <div>
+            <div class="section-label">Grand Prix 2026 (Test OOD: R12–R23)</div>
+            <select id="ood-event"></select>
+          </div>
+          <div>
+            <div class="section-label">Pojedynek z wyścigu</div>
+            <select id="ood-duel"></select>
+          </div>
+        </div>
+
+        <div id="ood-verdict"></div>
+        <div id="ood-table"></div>
+        <div class="charts-grid">
+          <div class="chart-box">
+            <p class="chart-title" id="ood-gap-title">Dynamika zbliżania (wejście dla GRU)</p>
+            <svg id="ood-svg-gap" class="chart-svg" viewBox="0 0 360 225"></svg>
+          </div>
+          <div class="chart-box">
+            <p class="chart-title">Porównanie modeli (kreska = próg)</p>
+            <svg id="ood-svg-bars" class="chart-svg" viewBox="0 0 410 225"></svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MODEL_META = [
+      { key: "hybrid",     label: "Hybryda GRU + MLP (50/50)", color: "#e10600" },
+      { key: "gru",        label: "F1BattleGRU (5 okrążeń)",   color: "#2f81f7" },
+      { key: "mlp",        label: "F1MLP (1 okrążenie)",       color: "#3fb950" },
+      { key: "resnet",     label: "F1TabularResNet",           color: "#f0883e" },
+      { key: "resnet_pca", label: "F1TabularResNet + PCA",     color: "#a371f7" },
+    ];
+
+    let SESSION = null;
+    let DATA = null;
+    let CIRCUITS_BY_NAME = {};
+    let isInferring = false;
+    let queuedTask = null;
+
+    async function runSerialized(fn) {
+      if (isInferring) {
+        queuedTask = fn;
+        return;
+      }
+      isInferring = true;
+      try {
+        await fn();
+      } finally {
+        isInferring = false;
+        if (queuedTask) {
+          const next = queuedTask;
+          queuedTask = null;
+          runSerialized(next);
+        }
+      }
+    }
+
+    async function inferONNX(tabArr, seqArr, statArr) {
+      const feeds = {
+        raw_tab: new ort.Tensor("float32", Float32Array.from(tabArr), [1, DATA.tab_features.length]),
+        raw_seq: new ort.Tensor("float32", Float32Array.from(seqArr), [1, 5, DATA.seq_features.length]),
+        raw_static: new ort.Tensor("float32", Float32Array.from(statArr), [1, DATA.static_features.length]),
+      };
+      const t0 = performance.now();
+      const out = await SESSION.run(feeds);
+      const ms = performance.now() - t0;
+      const vals = out.probs.data;
+      const probs = {};
+      DATA.model_order.forEach((name, i) => { probs[name] = Number(vals[i]); });
+      return { probs, ms };
+    }
+
+    function renderTable(probs) {
+      let rows = "";
+      for (const m of MODEL_META) {
+        const p = probs[m.key];
+        const thr = DATA.thresholds[m.key];
+        const dec = p >= thr ? "Wyprzedzenie" : "Obrona";
+        const cls = m.key === "hybrid" ? "row-hybrid" : "";
+        rows += `<tr class="${cls}">
+          <td>${m.label}</td>
+          <td class="num">${(100 * p).toFixed(1)}%</td>
+          <td class="num">${(100 * thr).toFixed(1)}%</td>
+          <td>${dec}</td>
+        </tr>`;
+      }
+      return `<table>
+        <thead><tr><th>Model (3-seed + Platt)</th><th class="num">Szansa</th><th class="num">Próg</th><th>Decyzja</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>`;
+    }
+
+    function renderGapSVG(svgEl, gaps) {
+      const W = 360, H = 225;
+      const padL = 42, padR = 16, padT = 18, padB = 30;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+      const maxY = Math.max(2.2, Math.max(...gaps) + 0.35);
+      const xOf = (i) => padL + (i / 4) * plotW;
+      const yOf = (v) => padT + plotH * (1 - Math.max(0, v) / maxY);
+
+      const y1s = yOf(1.0);
+      const y0 = yOf(0.0);
+      const steps = ["t-4", "t-3", "t-2", "t-1", "t (teraz)"];
+
+      let grid = "";
+      for (let g = 0; g <= maxY; g += 0.5) {
+        const y = yOf(g);
+        grid += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#262e3b" stroke-dasharray="3,3"/>`;
+        grid += `<text x="${padL - 6}" y="${y + 3}" text-anchor="end" fill="#8b949e" font-size="10" font-family="monospace">${g.toFixed(1)}s</text>`;
+      }
+      const pts = gaps.map((v, i) => `${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`).join(" ");
+      let dots = "";
+      gaps.forEach((v, i) => {
+        const cx = xOf(i), cy = yOf(v);
+        dots += `<circle cx="${cx}" cy="${cy}" r="4.5" fill="#e10600" stroke="#ffffff" stroke-width="1.2"/>`;
+        dots += `<text x="${cx}" y="${Math.max(12, cy - 9)}" text-anchor="middle" fill="#e6edf3" font-size="10.5" font-weight="700" font-family="monospace">${v.toFixed(2)}s</text>`;
+        dots += `<text x="${cx}" y="${H - 10}" text-anchor="middle" fill="#9aa4b2" font-size="10">${steps[i]}</text>`;
+      });
+
+      svgEl.innerHTML = `
+        <rect x="${padL}" y="${y1s}" width="${plotW}" height="${Math.max(0, y0 - y1s)}" fill="rgba(225,6,0,0.16)"/>
+        <text x="${W - padR - 4}" y="${y1s + 13}" text-anchor="end" fill="#ff7b72" font-size="9.5">Strefa ataku &lt;= 1.0s</text>
+        ${grid}
+        <polyline fill="none" stroke="#e10600" stroke-width="2.6" points="${pts}"/>
+        ${dots}
+      `;
+    }
+
+    function renderBarsSVG(svgEl, probs) {
+      const W = 410, H = 225;
+      const padL = 148, padR = 46, padT = 12, padB = 26;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+      const rowH = plotH / MODEL_META.length;
+      const xOf = (pct) => padL + (Math.min(100, Math.max(0, pct)) / 100) * plotW;
+
+      let grid = "";
+      for (const t of [0, 25, 50, 75, 100]) {
+        const x = xOf(t);
+        grid += `<line x1="${x}" y1="${padT}" x2="${x}" y2="${H - padB}" stroke="#262e3b" stroke-dasharray="3,3"/>`;
+        grid += `<text x="${x}" y="${H - 8}" text-anchor="middle" fill="#8b949e" font-size="10" font-family="monospace">${t}%</text>`;
+      }
+
+      let bars = "";
+      MODEL_META.forEach((m, i) => {
+        const pct = 100 * probs[m.key];
+        const thr = 100 * DATA.thresholds[m.key];
+        const y = padT + i * rowH + 6;
+        const bh = rowH - 12;
+        const bw = Math.max(2, xOf(pct) - padL);
+        const tx = xOf(thr);
+        bars += `<text x="${padL - 8}" y="${y + bh / 2 + 4}" text-anchor="end" fill="#e6edf3" font-size="10.5">${m.label}</text>`;
+        bars += `<rect x="${padL}" y="${y}" width="${bw}" height="${bh}" rx="3" fill="${m.color}" fill-opacity="0.9"/>`;
+        bars += `<line x1="${tx}" y1="${y - 3}" x2="${tx}" y2="${y + bh + 3}" stroke="#ffffff" stroke-width="1.8" stroke-dasharray="3,2"/>`;
+        bars += `<text x="${padL + bw + 6}" y="${y + bh / 2 + 4}" fill="#e6edf3" font-size="10.5" font-weight="700" font-family="monospace">${pct.toFixed(1)}%</text>`;
+      });
+
+      svgEl.innerHTML = grid + bars;
+    }
+
+    function syncLiveLabels() {
+      const fmt = (id, fn) => {
+        const v = Number(document.getElementById("in-" + id).value);
+        document.getElementById("v-" + id).textContent = fn(v);
+      };
+      ["g4", "g3", "g2", "g1", "g0"].forEach((id) => fmt(id, (v) => v.toFixed(2)));
+      fmt("tyre", (v) => (v >= 0 ? "+" : "") + v.toFixed(0));
+      fmt("comp", (v) => (v >= 0 ? "+" : "") + v.toFixed(0));
+      fmt("cform", (v) => (v >= 0 ? "+" : "") + v.toFixed(0));
+      fmt("dform", (v) => (v >= 0 ? "+" : "") + v.toFixed(0));
+      fmt("quali", (v) => (v >= 0 ? "+" : "") + v.toFixed(2));
+      fmt("gahead", (v) => v.toFixed(1));
+      fmt("pos", (v) => "P" + v.toFixed(0));
+      fmt("laps", (v) => v.toFixed(0) + "%");
+    }
+
+    async function updateLive() {
+      syncLiveLabels();
+      if (!SESSION || !DATA) return;
+
+      const circuitName = document.getElementById("in-circuit").value;
+      const c = CIRCUITS_BY_NAME[circuitName];
+      const gaps = ["g4", "g3", "g2", "g1", "g0"].map((id) => Number(document.getElementById("in-" + id).value));
+      const tyreDiff = Number(document.getElementById("in-tyre").value);
+      const compDiff = Number(document.getElementById("in-comp").value);
+      const cForm = Number(document.getElementById("in-cform").value);
+      const dForm = Number(document.getElementById("in-dform").value);
+      const quali = Number(document.getElementById("in-quali").value);
+      const gapAhead = Number(document.getElementById("in-gahead").value);
+      const posAtt = Number(document.getElementById("in-pos").value);
+      const lapsRem = Number(document.getElementById("in-laps").value);
+      const rain = document.getElementById("in-rain").checked;
+
+      const closing1 = gaps[3] - gaps[4];
+      const closing3 = (gaps[1] - gaps[4]) / 3.0;
+      const lapDiffs = [gaps[0] - gaps[1], gaps[0] - gaps[1], gaps[1] - gaps[2], gaps[2] - gaps[3], gaps[3] - gaps[4]];
+      const lapDiffNow = lapDiffs[4];
+      const tyreAtt = Math.max(1.0, 15.0 - 0.5 * tyreDiff);
+      const tyreDef = Math.max(1.0, tyreAtt + tyreDiff);
+      const rainF = rain ? 1.0 : 0.0;
+
+      const tabMap = {
+        gap_to_front: gaps[4],
+        gap_ahead: gapAhead,
+        closing_rate_1lap: closing1,
+        closing_rate_3laps: closing3,
+        lap_time_diff: lapDiffNow,
+        sector1_diff: lapDiffNow / 3.0,
+        sector2_diff: lapDiffNow / 3.0,
+        sector3_diff: lapDiffNow / 3.0,
+        tyre_life_att: tyreAtt,
+        tyre_life_def: tyreDef,
+        tyre_life_diff: tyreDiff,
+        compound_softness_diff: compDiff,
+        quali_pace_diff: quali,
+        driver_form_diff: dForm,
+        constructor_form_diff: cForm,
+        position_att: posAtt,
+        laps_remaining_pct: lapsRem / 100.0,
+        track_temp: rain ? 24.0 : 35.0,
+        track_length_km: c.track_length_km,
+        num_turns: c.num_turns,
+        turns_per_km: c.turns_per_km,
+        in_1s_window: gaps[4] <= 1.0 ? 1.0 : 0.0,
+        defender_in_train: gapAhead <= 1.0 ? 1.0 : 0.0,
+        is_wet_compound: rainF,
+        rainfall: rainF,
+        is_street_circuit: c.is_street_circuit,
+      };
+
+      const rawTab = DATA.tab_features.map((f) => tabMap[f]);
+      const rawStatic = DATA.static_features.map((f) => tabMap[f]);
+      const rawSeq = [];
+      for (let t = 0; t < 5; t++) {
+        const ld = lapDiffs[t];
+        const seqMap = {
+          seq_gap_to_front: gaps[t],
+          seq_delta_gap: DATA.seq_delta_gap_sign * ld,
+          seq_lap_time_diff: ld,
+          seq_sector1_diff: ld / 3.0,
+          seq_sector2_diff: ld / 3.0,
+          seq_sector3_diff: ld / 3.0,
+          seq_gap_ahead: gapAhead,
+          seq_tyre_life_diff: tyreDiff,
+          seq_compound_softness_diff: compDiff,
+          seq_in_1s_window: gaps[t] <= 1.0 ? 1.0 : 0.0,
+          seq_is_neutralized: 0.0,
+          seq_had_pit: 0.0,
+        };
+        for (const f of DATA.seq_features) rawSeq.push(seqMap[f]);
+      }
+
+      const { probs, ms } = await inferONNX(rawTab, rawSeq, rawStatic);
+      const isAtk = probs.hybrid >= DATA.thresholds.hybrid;
+      const verdictText = isAtk ? "WYPRZEDZENIE (w ciągu 3 okrążeń)" : "OBRONA POZYCJI";
+
+      document.getElementById("live-verdict").innerHTML = `
+        <div class="verdict-box ${isAtk ? "attack" : "defense"}">
+          <p class="verdict-title">Hybryda GRU + MLP: ${verdictText} — ${(100 * probs.hybrid).toFixed(1)}%</p>
+          <p class="verdict-meta">Tor: ${circuitName} (${c.track_length_km.toFixed(2)} km, ${c.is_street_circuit ? "uliczny" : "klasyczny"}) | gap=${gaps[4].toFixed(2)}s | odrabianie=${closing1 >= 0 ? "+" : ""}${closing1.toFixed(2)}s/okr. | ONNX: ${ms.toFixed(1)} ms</p>
+        </div>`;
+      document.getElementById("live-table").innerHTML = renderTable(probs);
+      renderGapSVG(document.getElementById("live-svg-gap"), gaps);
+      renderBarsSVG(document.getElementById("live-svg-bars"), probs);
+    }
+
+    function applyPreset(p) {
+      const sel = document.getElementById("in-circuit");
+      const target = DATA.circuits.find((c) => c.circuit_name.toLowerCase().includes(p.circuitQuery.toLowerCase()));
+      if (target) sel.value = target.circuit_name;
+      ["g4", "g3", "g2", "g1", "g0"].forEach((id, i) => { document.getElementById("in-" + id).value = p.gaps[i]; });
+      document.getElementById("in-tyre").value = p.tyre;
+      document.getElementById("in-comp").value = p.comp;
+      document.getElementById("in-cform").value = p.cform;
+      document.getElementById("in-dform").value = p.dform;
+      document.getElementById("in-quali").value = p.quali;
+      document.getElementById("in-gahead").value = p.gahead;
+      document.getElementById("in-pos").value = p.pos;
+      document.getElementById("in-laps").value = p.laps;
+      document.getElementById("in-rain").checked = p.rain;
+      runSerialized(updateLive);
+    }
+
+    function populateDuelsForRound(roundNum) {
+      const duelSel = document.getElementById("ood-duel");
+      const matches = DATA.samples.filter((s) => s.round_number === roundNum);
+      duelSel.innerHTML = matches.map((s) =>
+        `<option value="${s.idx}">Okr. ${String(s.lap_number).padStart(2, "0")} (P${s.position_att}): ${s.attacker} goni ${s.defender} | gap=${s.gap_to_front.toFixed(2)}s, Δopon=${s.tyre_life_diff >= 0 ? "+" : ""}${s.tyre_life_diff}</option>`
+      ).join("");
+    }
+
+    async function updateOOD() {
+      if (!SESSION || !DATA) return;
+      const idx = Number(document.getElementById("ood-duel").value);
+      const s = DATA.samples[idx];
+      if (!s) return;
+
+      const { probs, ms } = await inferONNX(s.raw_tab, s.raw_seq.flat(), s.raw_static);
+      const hybPred = probs.hybrid >= DATA.thresholds.hybrid ? 1 : 0;
+      const isAtk = hybPred === 1;
+      const hit = hybPred === s.target;
+      const truthTxt = s.target === 1 ? "WYPRZEDZENIE" : "OBRONA";
+
+      document.getElementById("ood-verdict").innerHTML = `
+        <div class="verdict-box ${isAtk ? "attack" : "defense"}">
+          <p class="verdict-title">Hybryda GRU + MLP: ${isAtk ? "WYPRZEDZENIE" : "OBRONA"} — ${(100 * probs.hybrid).toFixed(1)}%</p>
+          <p class="verdict-meta">${s.event_name} (R${s.round_number}, okr. ${s.lap_number}): ${s.attacker} (P${s.position_att}) vs ${s.defender} | gap=${s.gap_to_front.toFixed(2)}s | closing_1lap=${s.closing_rate_1lap >= 0 ? "+" : ""}${s.closing_rate_1lap.toFixed(2)}s | Δopon=${s.tyre_life_diff >= 0 ? "+" : ""}${s.tyre_life_diff} | Δkonstruktora=${s.constructor_form_diff >= 0 ? "+" : ""}${s.constructor_form_diff} | ONNX: ${ms.toFixed(1)} ms</p>
+          <div class="truth-banner">
+            Prawda z toru (2026 OOD): <strong>${truthTxt}</strong> —
+            <span class="${hit ? "truth-hit" : "truth-miss"}">${hit ? "TRAFIONA PREDYKCJA HYBRYDY" : "POMYŁKA HYBRYDY"}</span>
+          </div>
+        </div>`;
+      document.getElementById("ood-table").innerHTML = renderTable(probs);
+      document.getElementById("ood-gap-title").textContent = `Dynamika zbliżania — ${s.attacker} vs ${s.defender}`;
+      renderGapSVG(document.getElementById("ood-svg-gap"), s.gap_history);
+      renderBarsSVG(document.getElementById("ood-svg-bars"), probs);
+    }
+
+    async function init() {
+      const pill = document.getElementById("status-pill");
+      try {
+        // Jednowątkowy WASM gwarantuje działanie bez nagłówków COOP/COEP na Static Spaces
+        ort.env.wasm.wasmPaths = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/";
+        ort.env.wasm.numThreads = 1;
+        ort.env.wasm.proxy = false;
+
+        const [dataRes, session] = await Promise.all([
+          fetch("./demo_web_data.json").then((r) => r.json()),
+          ort.InferenceSession.create("./f1_overtake_predictor.onnx", { executionProviders: ["wasm"] }),
+        ]);
+        DATA = dataRes;
+        SESSION = session;
+
+        // Tory do Zakładki 1
+        const circSel = document.getElementById("in-circuit");
+        DATA.circuits.forEach((c) => { CIRCUITS_BY_NAME[c.circuit_name] = c; });
+        circSel.innerHTML = DATA.circuits.map((c) => `<option value="${c.circuit_name}">${c.circuit_name}</option>`).join("");
+        const monza = DATA.circuits.find((c) => c.circuit_name.includes("Monza"));
+        if (monza) circSel.value = monza.circuit_name;
+
+        // Wyścigi 2026 OOD do Zakładki 2
+        const roundsMap = new Map();
+        DATA.samples.forEach((s) => { if (!roundsMap.has(s.round_number)) roundsMap.set(s.round_number, s.event_name); });
+        const events = Array.from(roundsMap.entries()).sort((a, b) => a[0] - b[0]);
+        const evSel = document.getElementById("ood-event");
+        evSel.innerHTML = events.map(([r, name]) => `<option value="${r}">R${String(r).padStart(2, "0")} — ${name}</option>`).join("");
+        populateDuelsForRound(events[0][0]);
+
+        // Zdarzenia zakładek
+        document.querySelectorAll(".tab-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+            document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+            btn.classList.add("active");
+            document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+          });
+        });
+
+        // Zdarzenia suwaków i presetów LIVE
+        document.querySelectorAll("#tab-live input, #tab-live select").forEach((el) => {
+          el.addEventListener("input", () => runSerialized(updateLive));
+          el.addEventListener("change", () => runSerialized(updateLive));
+        });
+        document.getElementById("btn-p1").addEventListener("click", () => applyPreset({
+          circuitQuery: "Monza", gaps: [1.85, 1.50, 1.18, 0.86, 0.52], tyre: 12, comp: 1, cform: 18, dform: 6, quali: 0.35, gahead: 3.8, pos: 5, laps: 40, rain: false
+        }));
+        document.getElementById("btn-p2").addEventListener("click", () => applyPreset({
+          circuitQuery: "Monaco", gaps: [0.82, 0.85, 0.80, 0.84, 0.81], tyre: 1, comp: 0, cform: -2, dform: 0, quali: -0.05, gahead: 0.7, pos: 8, laps: 55, rain: false
+        }));
+        document.getElementById("btn-p3").addEventListener("click", () => applyPreset({
+          circuitQuery: "Madring", gaps: [1.65, 1.48, 1.25, 0.96, 0.68], tyre: 4, comp: 0, cform: 28, dform: 10, quali: 0.55, gahead: 2.5, pos: 4, laps: 30, rain: false
+        }));
+
+        // Zdarzenia Zakładki 2 (OOD)
+        evSel.addEventListener("change", () => {
+          populateDuelsForRound(Number(evSel.value));
+          runSerialized(updateOOD);
+        });
+        document.getElementById("ood-duel").addEventListener("change", () => runSerialized(updateOOD));
+
+        pill.textContent = "ONNX WebAssembly: GOTOWY (12 sieci w przeglądarce)";
+        pill.classList.add("ready");
+
+        await runSerialized(updateLive);
+        await runSerialized(updateOOD);
+      } catch (err) {
+        console.error(err);
+        pill.textContent = "Błąd ładowania ONNX: " + err.message;
+        pill.classList.add("error");
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
