@@ -27,8 +27,13 @@ data/raw_laps/
 data/processed/
 *.parquet
 
-# === Wagi modeli PyTorch (finalny model trafia na Hugging Face) ===
-results/checkpoints/
+# === Wyniki treningu i wagi modeli PyTorch (finalny model trafia na Hugging Face) ===
+results/checkpoints/*
+!results/checkpoints/.gitkeep
+results/figures/*
+!results/figures/.gitkeep
+results/metrics/*
+!results/metrics/.gitkeep
 *.pt
 *.pth
 
