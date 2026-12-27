@@ -6,6 +6,7 @@ import random
 import sys
 import time
 from pathlib import Path
+from datetime import datetime
 
 import matplotlib
 matplotlib.use("Agg")
@@ -473,10 +474,11 @@ def main():
             all_runs.append(run_info)
 
     results_dir = Path(cfg["paths"]["results_dir"])
-    df_summary = summarize_val_results(all_runs, results_dir / "metrics", tag=args.tag)
+    run_ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+    report_tag = f"{args.tag}_{run_ts}" if args.tag else run_ts
 
-    suffix = f"_{args.tag}" if args.tag else ""
-    plot_training_curves(all_runs, results_dir / "figures" / f"train_val_curves{suffix}.png")
+    df_summary = summarize_val_results(all_runs, results_dir / "metrics", tag=report_tag)
+    plot_training_curves(all_runs, results_dir / "figures" / f"train_val_curves_{report_tag}.png")
 
     print("\n" + "=" * 90)
     print("PODSUMOWANIE WALIDACJI (VAL: 2025 R4 -> R13) — POSORTOWANE WG PR-AUC")
