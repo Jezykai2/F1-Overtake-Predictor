@@ -1,5 +1,8 @@
+from pathlib import Path
+
 import torch
 import torch.nn as nn
+import yaml
 
 from .gru import F1BattleGRU
 from .mlp import F1MLP
@@ -21,62 +24,73 @@ def count_parameters(model: nn.Module) -> int:
     return sum(p.numel() for p in model.parameters() if p.requires_grad)
 
 
-def build_model(model_name: str, dims: dict[str, int], cfg: dict | None = None) -> nn.Module:
+def build_model(model_name: str, dims: dict[str, int], cfg: dict) -> nn.Module:
     """
-    Fabryka modeli dla całej pętli treningowej i ewaluacyjnej.
+    Fabryka modeli dla pętli treningowej, HPO i ewaluacji.
+    Czyta parametry WYŁĄCZNIE jawnie z cfg['models'] (brak cichych wartości zapasowych).
     Obsługiwane nazwy: 'mlp', 'resnet', 'resnet_pca', 'gru'.
     """
-    m_cfg = (cfg or {}).get("models", {})
-    dropout = float(m_cfg.get("dropout", 0.25))
+    m_cfg = cfg["models"]
 
     if model_name == "mlp":
-        hidden_dims = tuple(m_cfg.get("mlp_hidden_dims", [128, 64]))
-        return F1MLP(in_features=dims["tab_dim"], hidden_dims=hidden_dims, dropout=dropout)
-
-    if model_name == "resnet":
-        return F1TabularResNet(
+        c = m_cfg["mlp"]
+        return F1MLP(
             in_features=dims["tab_dim"],
-            hidden_dim=int(m_cfg.get("resnet_hidden_dim", 128)),
-            num_blocks=int(m_cfg.get("resnet_blocks", 2)),
-            dropout=dropout,
+            hidden_dims=tuple(int(h) for h in c["hidden_dims"]),
+            dropout=float(c["dropout"]),
         )
 
-    if model_name == "resnet_pca":
+    if model_name in ("resnet", "resnet_pca"):
+        c = m_cfg["tabular_resnet"]
+        in_features = dims["tab_pca_dim"] if model_name == "resnet_pca" else dims["tab_dim"]
         return F1TabularResNet(
-            in_features=dims["tab_pca_dim"],
-            hidden_dim=int(m_cfg.get("resnet_hidden_dim", 128)),
-            num_blocks=int(m_cfg.get("resnet_blocks", 2)),
-            dropout=dropout,
+            in_features=in_features,
+            hidden_dim=int(c["hidden_dim"]),
+            num_blocks=int(c["num_blocks"]),
+            dropout=float(c["dropout"]),
         )
 
     if model_name == "gru":
+        c = m_cfg["battle_gru"]
+        if bool(c["bidirectional"]):
+            raise ValueError(
+                "battle_gru.bidirectional=true jest zabronione — narusza przyczynowość pod tryb LIVE."
+            )
         return F1BattleGRU(
             seq_feat_dim=dims["seq_feat_dim"],
             static_dim=dims["static_dim"],
-            gru_hidden_dim=int(m_cfg.get("gru_hidden_dim", 64)),
-            gru_layers=int(m_cfg.get("gru_layers", 2)),
-            static_hidden_dim=int(m_cfg.get("static_hidden_dim", 32)),
-            head_hidden_dim=int(m_cfg.get("head_hidden_dim", 64)),
-            dropout=dropout,
+            gru_hidden_dim=int(c["hidden_dim"]),
+            gru_layers=int(c["num_layers"]),
+            static_hidden_dim=int(c["static_hidden_dim"]),
+            head_hidden_dim=int(c["head_hidden_dim"]),
+            dropout=float(c["dropout"]),
         )
 
     raise ValueError(f"Nieznany model: '{model_name}'. Dozwolone: 'mlp', 'resnet', 'resnet_pca', 'gru'.")
 
 
-def run_smoke_test() -> None:
-    """Weryfikuje poprawność kształtów wyjściowych (tryb batch i LIVE) dla wszystkich 4 wariantów."""
-    dims = {"tab_dim": 26, "tab_pca_dim": 20, "seq_len": 5, "seq_feat_dim": 12, "static_dim": 14}
-    batch_size = 32
+def run_smoke_test(config_path: str = "configs/config.yaml") -> None:
+    """Weryfikuje poprawność kształtów (batch z config.yaml + LIVE) dla wszystkich 4 wariantów."""
+    cfg_file = Path(config_path)
+    if not cfg_file.exists():
+        raise FileNotFoundError(f"Brak pliku konfiguracyjnego: {cfg_file}")
 
-    print("\n" + "=" * 72)
-    print("SMOKE TEST PAKIETU ARCHITEKTUR (src/models/)")
-    print("=" * 72)
+    with open(cfg_file, "r", encoding="utf-8") as f:
+        cfg = yaml.safe_load(f)
+
+    dims = {"tab_dim": 26, "tab_pca_dim": 20, "seq_len": 5, "seq_feat_dim": 12, "static_dim": 14}
+    batch_size = int(cfg["training"]["batch_size"])
+
+    print("\n" + "=" * 76)
+    print(f"SMOKE TEST PAKIETU ARCHITEKTUR (konfiguracja z: {config_path})")
+    print(f"batch_size z YAML: {batch_size} | models: {cfg['models']}")
+    print("=" * 76)
 
     for name in ["mlp", "resnet", "resnet_pca", "gru"]:
-        model = build_model(name, dims)
+        model = build_model(name, dims, cfg)
         n_params = count_parameters(model)
 
-        # Tryb treningowy (batch_size=32)
+        # Tryb treningowy (batch_size z config.yaml)
         model.train()
         if name == "gru":
             out_train = model(
@@ -108,7 +122,7 @@ def run_smoke_test() -> None:
             f"wyjście train: {tuple(out_train.shape)} | LIVE: {tuple(out_live.shape)} -> OK"
         )
 
-    print("=" * 72 + "\n")
+    print("=" * 76 + "\n")
 
 
 if __name__ == "__main__":
