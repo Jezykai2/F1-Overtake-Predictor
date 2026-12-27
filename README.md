@@ -65,6 +65,11 @@ f1-overtake-predictor/
 │   ├── metadata/                # Parametry statyczne torów FIA (.csv)
 │   └── processed/               # Gotowe zbiory train / val / test_id / test_ood (.parquet)
 ├── src/
+│   └── models/
+│   │   ├── __init__.py              # fabryka build_model(), count_parameters() + wspólny smoke test
+│   │   ├── mlp.py                   # F1MLP
+│   │   ├── resnet.py                # TabularResBlock + F1TabularResNet
+│   │   ├── gru.py                   # F1BattleGRU
 │   ├── ingest_fastf1.py         # Pobieranie danych z FastF1 (tryb pilot i full)
 │   ├── ingest_jolpica.py        # Pobieranie 2. źródła danych (Jolpica-F1)
 │   ├── features.py              # Budowa par, etykietowanie, okna 5-okrążeniowe, PCA
