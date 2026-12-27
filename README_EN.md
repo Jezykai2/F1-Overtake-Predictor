@@ -2,6 +2,8 @@
 
 # F1 Overtake Predictor
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-HF%20Space%20(ONNX)-E10600.svg)](https://huggingface.co/spaces/Jezyk43/f1-overtake-predictor)
+![Status](https://img.shields.io/badge/Status-Live%20Demo%20%26%20Models%20Published-brightgreen.svg)
 ![Python](https://img.shields.io/badge/Python-3.11+-blue.svg)
 ![PyTorch](https://img.shields.io/badge/PyTorch-From%20Scratch-ee4c2c.svg)
 ![Data](https://img.shields.io/badge/Data-FastF1%20%7C%20Jolpica--F1-red.svg)
@@ -14,6 +16,8 @@ All neural networks are built **from scratch** (no pretrained weights), and the 
 
 > **Trained weights and a self-contained inference bundle (all 4 architectures + `GRU + MLP` Hybrid) are published on Hugging Face:**
 > **[huggingface.co/Jezyk43/f1-overtake-predictor](https://huggingface.co/Jezyk43/f1-overtake-predictor)**
+> **Interactive browser demo (ONNX WebAssembly, all 4 architectures + Hybrid):**
+> **[huggingface.co/spaces/Jezyk43/f1-overtake-predictor](https://huggingface.co/spaces/Jezyk43/f1-overtake-predictor)** *(or run locally via Gradio: `python app.py`)*
 
 ---
 
