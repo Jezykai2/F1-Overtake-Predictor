@@ -1,13 +1,19 @@
+**🇵🇱 Polski** | [🇬🇧 English](./README_EN.md)
+
 # F1 Overtake Predictor
 
 ![Python](https://img.shields.io/badge/Python-3.11+-blue.svg)
 ![PyTorch](https://img.shields.io/badge/PyTorch-From%20Scratch-ee4c2c.svg)
 ![Data](https://img.shields.io/badge/Data-FastF1%20%7C%20Jolpica--F1-red.svg)
-![Status](https://img.shields.io/badge/Status-Evaluation%20%26%20XAI%20Complete-brightgreen.svg)
+[![Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Models-FFD21E.svg)](https://huggingface.co/Jezyk43/f1-overtake-predictor)
+![Status](https://img.shields.io/badge/Status-Models%20Published%20on%20HF-brightgreen.svg)
 
 Projekt indywidualny z głębokiego uczenia (PyTorch), którego celem jest przewidywanie **czystych wyprzedzeń na torze w Formule 1 w horyzoncie najbliższych 3 okrążeń**.
 
 Wszystkie sieci neuronowe budowane są **od zera** (bez gotowych modeli z fine-tuningu), a cały pipeline danych został zaprojektowany ściśle przyczynowo (`bidirectional=False`, zero wycieku z przyszłości), aby można go było podpiąć pod wyścigi na żywo (LIVE 2027).
+
+> **Wytrenowane wagi i samowystarczalna paczka inferencyjna (wszystkie 4 architektury + Hybryda `GRU + MLP`) są opublikowane na Hugging Face:**
+> **[huggingface.co/Jezyk43/f1-overtake-predictor](https://huggingface.co/Jezyk43/f1-overtake-predictor)**
 
 ---
 
@@ -67,7 +73,8 @@ Projekt łączy **trzy spójne źródła danych** z pełnego zakresu sezonów **
 
 ```text
 f1-overtake-predictor/
-├── README.md                    # Opis projektu, wyniki eksperymentów i instrukcja uruchomienia
+├── README.md                    # Dokumentacja projektu (PL)
+├── README_EN.md                 # Dokumentacja projektu (EN)
 ├── requirements.txt             # Lista wymaganych bibliotek Pythona
 ├── configs/
 │   └── config.yaml              # Centralna konfiguracja (sezony, progi, architektury, trening, HPO)
@@ -91,18 +98,35 @@ f1-overtake-predictor/
 │   ├── hpo.py                   # Wieloziarnowe HPO v2 (Optuna TPE, SQLite, 3 seedy/próba)
 │   ├── evaluate.py              # Ewaluacja zero-shot (test_id & ood_eval), kalibracja, bootstrap
 │   ├── xai.py                   # Diagnostyka OOD: przesunięcie cech, Permutation Importance, ablacja GRU, SHAP
-│   └── adapt.py                 # Adaptacja 2026 (L2-SP + experience replay), kalibracja Platta i Hybryda GRU+MLP
+│   ├── adapt.py                 # Adaptacja 2026 (L2-SP + experience replay), kalibracja Platta i Hybryda GRU+MLP
+│   ├── inference.py             # Samowystarczalny silnik inferencji (lokalnie oraz z Hugging Face Hub)
+│   └── export_hf.py             # Budowa, weryfikacja w izolacji i publikacja paczki na Hugging Face
 ├── notebooks/                   # Eksploracja danych (EDA) i analiza błędów
 ├── results/
 │   ├── metrics/                 # Logi treningu, bazy HPO i raporty CSV/NPZ
 │   ├── figures/                 # Wykresy (Loss, PR/ROC, kalibracja, CM, XAI, adaptacja OOD)
-│   └── checkpoints/             # Lokalne wagi modeli (.pt, finalny model publikowany na Hugging Face)
+│   └── checkpoints/             # Lokalne wagi modeli (.pt, opublikowane na Hugging Face)
 └── paper/                       # Finalny artykuł naukowy (PDF)
 ```
 
 ---
 
-## Instalacja i uruchomienie
+## Szybki start z gotowymi wagami (Hugging Face)
+
+Nie musisz pobierać 93 wyścigów ani trenować sieci od zera — gotową, skalibrowaną paczkę (Hybryda `GRU + MLP` + wszystkie 4 architektury) możesz załadować bezpośrednio z Hugging Face Hub:
+
+```python
+from src.inference import F1OvertakePredictor
+
+predictor = F1OvertakePredictor.from_pretrained("Jezyk43/f1-overtake-predictor")
+# predictor.predict_from_raw(raw_tab, raw_seq=raw_seq, raw_static=raw_static, model="hybrid")
+```
+
+Pełny przykład uruchomienia bez klonowania repozytorium znajduje się w karcie modelu: **[Jezyk43/f1-overtake-predictor](https://huggingface.co/Jezyk43/f1-overtake-predictor)**.
+
+---
+
+## Pełne odtworzenie eksperymentów (od zera)
 
 ### 1. Przygotowanie środowiska
 
@@ -129,7 +153,7 @@ python src/dataset.py --mode full
 python -m src.models.__init__
 ```
 
-### 3. Trening, HPO v2, ewaluacja, XAI i adaptacja 2026 (Etap 3 & 4)
+### 3. Trening, HPO v2, ewaluacja, XAI, adaptacja 2026 i eksport HF (Etap 3–5)
 
 ```bash
 # Trening modeli baseline (3 seedy: 42, 123, 777):
@@ -145,7 +169,11 @@ python -m src.evaluate --mode full
 python -m src.xai --mode full
 
 # Adaptacja domenowa na ood_adapt (L2-SP + replay), kalibracja Platta i Hybryda GRU+MLP:
-python -m src.adapt --mode full
+python -m src.adapt --mode full --freeze-gru --lr 1e-4
+
+# Smoke test silnika inferencji i budowa paczki Hugging Face:
+python -m src.inference
+python -m src.export_hf --repo-id Jezyk43/f1-overtake-predictor
 ```
 
 ---
@@ -167,15 +195,17 @@ python -m src.adapt --mode full
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | `F1BattleGRU` (Zero-Shot) | `0.7189` | `0.7802` | `0.1276` | `0.6700` | `0.8451` | `0.7385` | `0.1333` / `0.0788` |
 | `F1MLP` (Zero-Shot) | `0.7037` | `0.7708` | `0.1668` | `0.6861` | `0.8575` | `0.7545` | `0.1371` / `0.0997` |
-| `F1BattleGRU` (Adapted + Platt) | `0.7194` | `0.7920` | **`0.0338`** | `0.6701` | `0.8451` | `0.7393` | `0.1269` / `0.0434` |
-| `F1MLP` (Adapted + Platt) | `0.7039` | `0.7840` | `0.0477` | `0.6871` | **`0.8589`** | `0.7415` | `0.1210` / **`0.0309`** |
-| **`Hybryda GRU + MLP (50/50, Adapted)`** | **`0.7233`** | **`0.7938`** | `0.0406` | **`0.6935`** | `0.8581` | **`0.7557`** | **`0.1205`** / `0.0326` |
+| `F1BattleGRU` (Adapted + Platt) | `0.7177` | `0.7884` | **`0.0304`** | `0.6713` | `0.8464` | `0.7355` | `0.1265` / `0.0454` |
+| `F1MLP` (Adapted + Platt) | `0.7027` | `0.7820` | `0.0459` | `0.6865` | **`0.8591`** | `0.7548` | `0.1212` / `0.0326` |
+| `F1TabularResNet` (Adapted + Platt) | `0.6973` | `0.7800` | `0.0497` | `0.6783` | `0.8543` | `0.7461` | `0.1230` / `0.0342` |
+| `F1TabularResNet + PCA` (Adapted + Platt) | `0.6944` | `0.7625` | `0.0482` | `0.6719` | `0.8513` | `0.7493` | `0.1237` / **`0.0279`** |
+| **`Hybryda GRU + MLP (50/50, Adapted)`** | **`0.7223`** | **`0.7929`** | `0.0381` | **`0.6940`** | `0.8589` | **`0.7552`** | **`0.1203`** / `0.0325` |
 
 ### Kluczowe odkrycia badawcze (Ewaluacja + XAI)
 1. **Potwierdzenie hipotezy w erze DRS (2025 ID):** `F1BattleGRU` wyraźnie dominuje nad wszystkimi modelami 1-okrążeniowymi (`PR-AUC = 0.7189` vs `0.7006–0.7037`), mimo prawie 5× mniejszej liczby parametrów niż `ResNet+PCA`.
 2. **Odwrócenie rankingu w szoku regulaminowym 2026 (*Active Aero & Boost*):** udział wyprzedzeń skoczył o **+73%** (`13.8% → 23.8%`), siła przewagi opon (`tyre_life_diff`) runęła (`ROC-AUC: 0.807 → 0.621`), a siła różnicy klasy bolidu (`constructor_form_diff`) skoczyła z `0.565` na `0.680` przy jednoczesnym wzroście zmienności tempa o ~30%. W trybie *zero-shot* proste `MLP` (`0.6861`) wyprzedziło `GRU` (`0.6700`).
 3. **Diagnostyka XAI (`src/xai.py`):** pamięć czasowa `GRU` nadal silnie pomaga w 2026 (jej wyłączenie zbija `PR-AUC` z `0.6700` do `0.6072`), jednak wąska gałąź statyczna (`dim=16`) ograniczyła wpływ `constructor_form_diff`, a skoki czasów sektorów wywołały przewagę fałszywych alarmów (143 wyłączne `FP` vs 33 `FN`) — szczególnie na skrajnych torach (Madring, Monza). Na klasycznych torach wyścigowych (Baku, Meksyk, São Paulo, Katar, Zandvoort oraz Silverstone/Spa/Węgry) `GRU` nadal wygrywa z `MLP`.
-4. **Kalibracja Platta i zwycięstwo Hybrydy `GRU + MLP`:** kalibracja zbiła błąd `ECE` 3–4-krotnie (do **`0.031–0.043`** w obu erach bez zapominania katastroficznego na 2025). Prosta fuzja **`Hybryda GRU + MLP (50/50)`** osiąga najlepszy wynik w obu erach jednocześnie — istotnie statystycznie bije `MLP` na 2025 (`+0.0193` PR-AUC, `p = 0.001`) oraz `GRU` na 2026 (`+0.0235` PR-AUC, `p < 0.0001`, paired bootstrap $B=2000$).
+4. **Kalibracja Platta i zwycięstwo Hybrydy `GRU + MLP`:** kalibracja zbiła błąd `ECE` 3–4-krotnie (do **`0.028–0.045`** w obu erach bez zapominania katastroficznego na 2025). Prosta fuzja **`Hybryda GRU + MLP (50/50)`** osiąga najlepszy wynik w obu erach jednocześnie — istotnie statystycznie bije `MLP` na 2025 (`+0.0196` PR-AUC, `p = 0.001`) oraz `GRU` na 2026 (`+0.0240` PR-AUC vs zero-shot, `p < 0.0001`, paired bootstrap $B=2000$).
 
 ---
 
@@ -186,7 +216,8 @@ python -m src.adapt --mode full
 - [x] **Etap 2:** Inżynieria cech (`25 407` par), okna 5-okrążeniowe, PCA (96.72% wariancji), testy *Anti-Leakage* i `src/dataset.py`
 - [x] **Etap 3:** Architektury w `src/models/`, wieloziarnowe HPO v2 (`Optuna TPE` na `val`) i trening multi-seed (`24/24` checkpointy)
 - [x] **Etap 4:** Ewaluacja *zero-shot* (`test_id` 2025 & `ood_eval` 2026), testy bootstrapowe, analiza XAI (Permutation Importance, ablacja historii `GRU`, SHAP) oraz adaptacja domenowa `2026` (`L2-SP`, Platt Scaling, Hybryda `GRU + MLP`)
-- [ ] **Etap 5:** Publikacja wag/demo na Hugging Face, finalny artykuł naukowy (4–5 stron A4) i prezentacja z obrony
+- [x] **Etap 5a:** Silnik inferencji (`src/inference.py`) i publikacja wag na Hugging Face ([`Jezyk43/f1-overtake-predictor`](https://huggingface.co/Jezyk43/f1-overtake-predictor))
+- [ ] **Etap 5b:** Interaktywne demo (Gradio / HF Space), finalny artykuł naukowy (4–5 stron A4) i prezentacja z obrony
 
 ---
 
