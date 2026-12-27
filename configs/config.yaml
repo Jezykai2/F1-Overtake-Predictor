@@ -28,13 +28,13 @@ data:
   window_size: 5                  # długość sekwencji dla F1BattleGRU
   horizon_laps: 3                 # cel: wyprzedzenie w ciągu [t+1, t+3]
   gap_thresholds_to_test: [1.5, 2.0, 3.0]
-  default_gap_threshold: 2.0      # wstępny próg, który zweryfikujemy w EDA
+  default_gap_threshold: 2.0      # próg bliskiej walki (zweryfikowany w Etapie 2)
 
   # Podział chronologiczny po całych weekendach GP (nigdy losowo po wierszach!)
   splits:
-    train_ratio: 0.70             # 2023 -> połowa 2025
-    val_ratio: 0.15               # druga połowa 2025
-    test_id_ratio: 0.15           # końcówka 2025
+    train_ratio: 0.70             # 2023 R1 -> 2025 R3
+    val_ratio: 0.15               # 2025 R4 -> 2025 R13
+    test_id_ratio: 0.15           # 2025 R14 -> 2025 R24
     ood_adapt_ratio: 0.50         # Opcja C krok 2: 1. połowa 2026 do douczenia, 2. do testu
 
 features:
@@ -47,10 +47,20 @@ training:
   early_stopping_patience: 10
   learning_rate: 0.001
   weight_decay: 0.0001            # regularyzacja L2 w AdamW
+  lr_scheduler_factor: 0.5        # zmniejszenie LR o połowę przy braku poprawy na val
+  lr_scheduler_patience: 4
+  grad_clip_norm: 1.0             # obcinanie gradientów (ważne szczególnie dla GRU)
+  ood_adapt_epochs: 15            # delikatne douczanie na 1. połowie 2026 (ood_adapt)
+  ood_adapt_lr: 0.0002
+
+hpo:
+  n_trials: 25                    # liczba prób Optuna na architekturę
+  metric: "pr_auc"                # optymalizujemy wyłącznie na zbiorze 'val'
 
 models:
   mlp:
     hidden_dims: [64, 32]
+    dropout: 0.25
   tabular_resnet:
     hidden_dim: 128
     num_blocks: 2
@@ -58,5 +68,7 @@ models:
   battle_gru:
     hidden_dim: 64
     num_layers: 2
+    static_hidden_dim: 32
+    head_hidden_dim: 64
     dropout: 0.25
     bidirectional: false          # jednokierunkowy (przyczynowy, gotowy pod LIVE)
