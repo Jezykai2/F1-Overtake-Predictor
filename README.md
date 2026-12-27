@@ -167,7 +167,7 @@ python -m src.models.__init__
 - [x] **Etap 0:** Struktura repozytorium, plan badawczy i dokumentacja startowa (`README.md`)
 - [x] **Etap 1:** Konfiguracja (`config.yaml`), pobieranie danych z `FastF1` (93/93 GP), `Jolpica-F1` i metadanych torów FIA
 - [x] **Etap 2:** Inżynieria cech (`25 407` par), okna 5-okrążeniowe, PCA (96.72% wariancji), testy *Anti-Leakage* i `src/dataset.py`
-- [ ] **Etap 3:** Architektury w `src/models/` *(gotowe)*, HPO (`Optuna` na `val`), trening multi-seed i adaptacja OOD 2026
+- [x] **Etap 3:** Architektury w `src/models/` *(gotowe)*, HPO (`Optuna` na `val`), trening multi-seed i adaptacja OOD 2026
 - [ ] **Etap 4:** Jednorazowa ewaluacja na `test_id` (2025) i `test_ood` (2026), wykresy, analiza XAI (SHAP) i publikacja na Hugging Face
 - [ ] **Etap 5:** Artykuł naukowy (4–5 stron A4) i prezentacja z obrony
 
