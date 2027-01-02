@@ -41,3 +41,4 @@ results/hf_bundle/*
 # === Logi i opcjonalne demo (Streamlit) ===
 *.log
 .streamlit/secrets.toml
+results/hf_space_static/
